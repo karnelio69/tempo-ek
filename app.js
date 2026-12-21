@@ -45,12 +45,12 @@ const short=d=>fmt(d,{day:'numeric',month:'short'})
 const day=d=>profile.days[d]
 function render(){
  const title=profile.name.split(' ')
- const nav=['Календарь','Силовые','Питание'].slice(0,profile.targets?3:2).map((label,i)=>btn('view:'+i,icon(['cal','gym','food'][i])+label,i===view?'active':'')).join('')
+ const nav=['Календарь','Силовые','Питание','Мой прогресс'].map((label,i)=>btn('view:'+i,icon(['cal','gym','food','stat'][i])+label,i===view?'active':'')).join('')
  root.innerHTML=`<header><div class="wrap bar">${brand}<nav>${nav}</nav>${isPublic?'':btn('exit',icon('lock')+'Выйти','exit')}</div></header>
  <section class="hero"><div class="scenes"></div><div class="wrap"><div class="tag">Персональный план</div>
  <h1>${esc(title[0])}<br><em>${esc(title.slice(1).join(' '))}</em></h1>
  <div class="stats"><span>${icon('cal')}${short(dates[0])} — ${short(dates.at(-1))}</span><span>${Math.ceil(dates.length/7)} недель</span><span>${icon('gym')}${dates.filter(d=>day(d).moves).length} силовых</span></div></div></section>
- <main class="wrap">${view===2&&profile.targets?nutrition():view?strength():calendar()}</main>`
+ <main class="wrap">${view===3?progressPage():view===2&&profile.targets?nutrition():view?strength():calendar()}</main>`
 }
 function calendar(){
  const first=month+'-01',start=new Date(first+'T12:00:00'),offset=(start.getDay()+6)%7
@@ -82,19 +82,19 @@ function task(d){
  const label={gym:'Силовая тренировка',walk:'Активность',ski:'Лыжная тренировка',bag:'Перерыв',rest:'Восстановление'}[type]
  let content=''
  if(x.weigh)content+='<div class="notice">'+scale+'<div><h3>Взвешивание</h3>'+(x.kg!=null?'<b>'+kg(x.kg)+'</b>':'Взвесьтесь и сообщите вес тренеру.')+'</div></div>'
- if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>Кардиотренажёр в лёгком темпе.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x)}<h3>Заминка · 5 минут ходьбы</h3>`
+ if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>Кардиотренажёр в лёгком темпе.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x,d)}<h3>Заминка · 5 минут ходьбы</h3>`
  else if(x.min)content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'60 минут в спокойном темпе по ровной трассе. При необходимости и хорошем самочувствии можно продлить тренировку до 90 минут. При боли остановитесь.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':x.name==='Зумба и растяжка'?'30 минут танцев без прыжков и резких поворотов, затем 10 минут растяжки.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
  else content+='<p>Тренировок нет.</p>'
  return `<div class="banner ${type}"><div class="type">${icon(type)}${label}</div><h2>${esc(x.name)}</h2>${x.time?'<small>'+icon('time')+esc(x.time)+'</small>':''}</div><div class="body pad">${content}</div>`
 }
-function moves(x){
+function moves(x,d){
  return x.moves.map((m,i)=>`<article class="move"><h3>${esc(m.name)}</h3><div class="dose">${esc(m.reps.replace('*',' на сторону'))}<span>Отдых ${m.pause} с</span></div>
- ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p><button class="watch" type="button" data-act="demo:${(x.name==='Зал А'?0:6)+i}" aria-label="Показать технику — ${esc(m.name)}"><span>▶</span> Техника по шагам</button></article>`).join('')
+ ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p><button class="watch" type="button" data-act="demo:${(x.name==='Зал А'?0:6)+i}" aria-label="Показать технику — ${esc(m.name)}"><span>▶</span> Техника по шагам</button>${loadFields(d,m)}</article>`).join('')
 }
 function strength(){
  const gym=dates.filter(d=>day(d).moves)
  const chosen=gym.find(d=>d>=selected)||gym.at(-1)
- return `<section class="card pad"><h2>Силовые тренировки</h2><div class="dates">${gym.map(d=>btn('gym:'+d,esc(day(d).name)+' · '+short(d),d===chosen?'picked':'')).join('')}</div></section><section class="card detail full" id="detail">${task(chosen)}</section>`
+ return `<section class="card pad"><h2>Силовые тренировки</h2>${liftStore.notice()}<div class="dates">${gym.map(d=>btn('gym:'+d,esc(day(d).name)+' · '+short(d),d===chosen?'picked':'')).join('')}</div></section><section class="card detail full" id="detail">${task(chosen)}</section>`
 }
 document.addEventListener('submit',async e=>{
  e.preventDefault()
@@ -107,7 +107,22 @@ document.addEventListener('click',e=>{
  const [cmd,v]=action.split(':')
  if(cmd==='demo')return showGuide(+v,e.target.closest('article').querySelector('h3').textContent)
  if(cmd==='exit'){login();window.scrollTo(0,0);return}
- if(cmd==='view')view=Number(v)
+ if(cmd==='group'){
+  progressGroup=Number(v)
+  render()
+  return
+ }
+ if(cmd==='view'){
+  if(view===3&&v==='1'){
+   const options=sessionDates().filter(d=>day(d).name===(progressGroup?'Зал Б':'Зал А'))
+   selected=options.find(d=>d>=today())||options.at(-1)
+  }
+  if(view===1&&v==='3'){
+   const current=sessionDates().find(d=>d>=selected)||sessionDates().at(-1)
+   progressGroup=day(current).name==='Зал Б'?1:0
+  }
+  view=Number(v)
+ }
  if(cmd==='month')selected=dates.find(d=>monthOf(d)===v)
  if(cmd==='day'||cmd==='gym')selected=v
  month=monthOf(selected)
