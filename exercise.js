@@ -8,7 +8,7 @@ function diagram(id,title,progress,phase){
  null,
  [[43,32,44,62,70,62,73,92,39,50,55,40,43,19],[43,32,44,62,70,62,73,92,62,36,81,40,43,19]],
  null,
- [[52,30,52,57,52,75,52,92,45,47,61,35,52,17],[52,30,52,57,52,75,52,92,70,33,88,35,52,17]],
+ null,
  null,
  [[25,36,35,63,61,48,91,54,24,54,41,61,21,23],[25,36,35,63,65,54,96,54,24,54,41,61,21,23]],
  [[49,38,49,63,74,64,75,92,61,23,64,6,49,26],[49,38,49,63,74,64,75,92,40,54,64,43,49,26]],
@@ -17,13 +17,9 @@ function diagram(id,title,progress,phase){
  null,
  null,
  ]
- const labels=[['Коснитесь скамьи','Встаньте'],['Руки вытянуты','Тяга к поясу'],['Ручки у груди','Жим вперёд'],['Лопатки на скамье','Пауза 2 с'],['Блок сбоку','Пауза 2 с'],['Сядьте прямо','Скручивание'],['Колени согнуты','Жим платформы'],['Руки вверх','Тяга к груди'],['Ноги выпрямлены','Сгибание'],['Упор на колени','Грудь к полу'],['Локти у корпуса','Разогните руки'],['В одну сторону','В другую сторону']]
+ const labels=[['Коснитесь скамьи','Встаньте'],['Руки вытянуты','Тяга к поясу'],['Ручки у груди','Жим вперёд'],['Лопатки на скамье','Пауза 2 с'],['На четвереньках','Рука и нога · 2 с'],['Сядьте прямо','Скручивание'],['Колени согнуты','Жим платформы'],['Руки вверх','Тяга к груди'],['Ноги выпрямлены','Сгибание'],['Упор на колени','Грудь к полу'],['Локти у корпуса','Разогните руки'],['В одну сторону','В другую сторону']]
  function frame(a,i,detail=false){
-  if(!detail&&id===4){
-   const stage=i
-   const svg=closeUp(id,poses[id],stage,stage,frame).replace('<svg ','<svg x="'+(i*134)+'" width="118" height="103" ')
-   return svg+'<text x="'+(59+i*134)+'" y="115" text-anchor="middle" fill="'+ink+'" font-size="8" font-weight="700">'+labels[id][i]+'</text>'
-  }
+
   const [s,y,h,v,k,u,f,b,e,r,w,t,x,z]=a
   const seat=line('M30 66H68M46 67V97M30 97H65')+line('M30 66H65',ink,5)
   const pad=(d)=>line(d,ink,6)
@@ -32,7 +28,7 @@ function diagram(id,title,progress,phase){
    null,
    seat+pad('M36 28V62')+line('M26 96V13H54L'+w+' '+t),
    null,
-   line('M12 96V18M8 96H21')+line('M12 35L'+w+' '+t,hot,1.8)+dot(12,35,4,ink),
+   null,
    null,
    line('M15 74H110M25 74V97M103 74V97')+pad('M17 36L29 68H53')+pad('M'+(f+5)+' 36v32'),
    seat+line('M99 97V3H62L'+w+' '+t,steel,2)+pad('M'+(w-4)+' '+t+'h13')+pad('M61 57H74'),
@@ -71,6 +67,19 @@ function movement(id,p){
  const arrow=(x,y,a,l)=>`<g transform="translate(${x} ${y}) rotate(${a})">`+path('M0 0H'+l+'m-4 -4 4 4 -4 4',blue,2)+'</g>'
  const body=(s,h,k,f,e,w,x,y,angle=0)=>line([h,k,f],ink,8)+line([s,[x,y]],skin,5)+line([s,h],hot,12)+head(x,y,angle)+line([s,e,w],skin,5)+dot(...w,3)
  const floor=path('M5 97H115','#bed2df',2)
+ if(id===4){
+  const angle=p*Math.PI/2
+  const knee=[52-23*Math.sin(angle),51+23*Math.cos(angle)]
+  const foot=[knee[0]-21,knee[1]]
+  const wrist=[79+28*Math.sin(angle),51+24*Math.cos(angle)]
+  return path('M7 80H114',steel,3)
+   +path('M52 51L55 74H34',steel,7)+path('M34 74h-6',hot,4)
+   +path('M79 51L75 76h6','#bd7555',5)
+   +line([[52,51],knee,foot],ink,7)+line([foot,[foot[0]-4,foot[1]+1]],hot,4)
+   +path('M79 51L90 43',skin,5)+head(91,42,70)
+   +path('M52 51H79',hot,11)+line([[79,51],wrist],skin,5)+line([wrist,[wrist[0]+5,wrist[1]]],ink,4)
+   +arrow(44,34,180,22)+arrow(74,24,0,22)
+ }
  if(id===1){
   const w=73-28*p,dx=w-37,dy=12,d=Math.hypot(dx,dy),b=Math.sqrt(19*19-d*d/4)
   return floor+path('M13 68H60M26 68V96M54 68V96M96 96H110V22',steel,4)+path('M22 65H51M99 75L92 91',ink,6)
