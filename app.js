@@ -23,7 +23,11 @@ let plan=await openBox(sealed,k)
 showPlan(plan)
 }
 const isPublic=typeof publicPlan!=="undefined"
+const isZumba=x=>x.name==='Зумба и растяжка'
 function showPlan(plan){
+ for(const session of Object.values(plan.days)){
+  if(isZumba(session)){delete session.time;delete session.min}
+ }
 profile=plan
 dates=Object.keys(plan.days).sort()
 months=[...new Set(dates.map(monthOf))]
@@ -37,7 +41,7 @@ const scale='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2
 function kind(x){
  if(x.moves)return 'gym'
  if(x.name.includes('Лыжи'))return 'ski'
- if(x.min)return 'walk'
+ if(x.min||isZumba(x))return 'walk'
  return x.name==='Перерыв'||x.name==='В отъезде'?'bag':'rest'
 }
 const kg=n=>Number(n).toLocaleString('ru-RU')+' кг'
@@ -83,7 +87,7 @@ function task(d){
  let content=''
  if(x.weigh&&view===0)content+=weeklyReport(x)
  if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>Кардиотренажёр в лёгком темпе.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x,d)}<h3>Заминка · 5 минут ходьбы</h3>`
- else if(x.min)content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'60 минут в спокойном темпе по ровной трассе. При необходимости и хорошем самочувствии можно продлить тренировку до 90 минут. При боли остановитесь.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':x.name==='Зумба и растяжка'?'30 минут танцев без прыжков и резких поворотов, затем 10 минут растяжки.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
+ else if(type==='ski'||type==='walk')content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'60 минут в спокойном темпе по ровной трассе. При необходимости и хорошем самочувствии можно продлить тренировку до 90 минут. При боли остановитесь.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':isZumba(x)?'Танцуйте без прыжков и резких поворотов. В конце сделайте растяжку. Продолжительность занятия выбирайте сами.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
  else content+='<p>Тренировок нет.</p>'
  return `<div class="banner ${type}"><div class="type">${icon(type)}${label}</div><h2>${esc(x.name)}</h2>${x.time?'<small>'+icon('time')+esc(x.time)+'</small>':''}</div><div class="body pad">${content}</div>`
 }
