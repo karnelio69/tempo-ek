@@ -4,6 +4,7 @@ const esc=x=>String(x??'').replace(/[<>&"']/g,t=>'&#'+t.charCodeAt(0)+';')
 let profile,dates=[],months=[],week=0,month,view=0
 const icons={home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',cal:'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H9M14 15H15',stat:'M4 20V14M11 20V8M18 20V3',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17',prev:'M15 5L8 12L15 19',next:'M9 5L16 12L9 19',go:'M4 12H20M13 5L20 12L13 19',plus:'M4 12H20M12 4V20',gym:'M2 9V15M5 5V19M8 12H16M19 5V19M22 9V15M5 12H2M19 12H22',time:'M12 3A9 9 0 1 0 12.01 3M12 7V12L16 14',check:'M4 12L10 18L20 6',close:'M5 5L19 19M19 5L5 19',bag:'M4 8H20V20H4ZM9 8V4H15V8M8 12V16M16 12V16',pulse:'M2 12H7L10 4L14 20L17 12H22',down:'M12 2V16M6 10L12 16L18 10M4 17V21H20V17',walk:'M12 3H13M6 12L9 8L13 7L16 11L20 12M13 7L11 14L16 17L17 21M11 14L8 20L4 21',ski:'M2 17L19 21L22 19M2 13L20 17M9 3L6 15M16 4L13 17',rest:'M20 15A9 9 0 0 1 9 3A9.1 9.1 0 1 0 20 15Z'}
 const icon=n=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'
+icons.food='M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 21V3c-4 3-5 8-5 11h5'
 const brand='<div class="logo"><svg width="62" height="34" viewBox="0 0 67 32" fill="#ff602a" aria-label="EK"><path d="M8 2H35L32 9H5ZM4 12H28L25 19H2ZM1 22H28L25 29H0ZM38 2H46L42 13L56 2H67L49 16L58 29H47L40 19L36 29H28Z"/></svg>TRAINING</div>'
 const btn=(a,t,c='',alt='')=>'<button type="button" class="'+c+'" data-act="'+a+'" '+(alt?'aria-label="'+alt+'"':'')+'>'+t+'</button>'
 const fmt=(x,o={day:'numeric',month:'long'})=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',o),cap=s=>s[0].toUpperCase()+s.slice(1), pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date()), monthOf=s=>s.slice(0,7)
@@ -44,12 +45,12 @@ const short=d=>fmt(d,{day:'numeric',month:'short'})
 const day=d=>profile.days[d]
 function render(){
  const title=profile.name.split(' ')
- const nav=['Календарь','Силовые'].map((label,i)=>btn('view:'+i,icon(i?'gym':'cal')+label,i===view?'active':'')).join('')
+ const nav=['Календарь','Силовые','Питание'].slice(0,profile.targets?3:2).map((label,i)=>btn('view:'+i,icon(['cal','gym','food'][i])+label,i===view?'active':'')).join('')
  root.innerHTML=`<header><div class="wrap bar">${brand}<nav>${nav}</nav>${isPublic?'':btn('exit',icon('lock')+'Выйти','exit')}</div></header>
  <section class="hero"><div class="scenes"></div><div class="wrap"><div class="tag">Персональный план</div>
  <h1>${esc(title[0])}<br><em>${esc(title.slice(1).join(' '))}</em></h1>
  <div class="stats"><span>${icon('cal')}${short(dates[0])} — ${short(dates.at(-1))}</span><span>${Math.ceil(dates.length/7)} недели</span><span>${icon('gym')}${dates.filter(d=>day(d).moves).length} силовых</span></div></div></section>
- <main class="wrap">${view?strength():calendar()}</main>`
+ <main class="wrap">${view===2&&profile.targets?nutrition():view?strength():calendar()}</main>`
 }
 function calendar(){
  const first=month+'-01',start=new Date(first+'T12:00:00'),offset=(start.getDay()+6)%7
@@ -81,14 +82,14 @@ function task(d){
  const label={gym:'Силовая тренировка',walk:'Активность',ski:'Лыжная тренировка',bag:'Перерыв',rest:'Восстановление'}[type]
  let content=''
  if(x.weigh)content+='<div class="notice">'+scale+'<div><h3>Взвешивание</h3>'+(x.kg!=null?'<b>'+kg(x.kg)+'</b>':'Взвесьтесь и сообщите вес тренеру.')+'</div></div>'
- if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>5 минут ходьбы, затем по 5 лёгких повторений первых трёх упражнений.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x)}<h3>Заминка · 5 минут ходьбы</h3>`
- else if(x.min)content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'Пройдите дистанцию на лыжах в спокойном темпе по ровной трассе.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':x.name==='Зумба и растяжка'?'30 минут танцев без прыжков и резких поворотов, затем 10 минут растяжки.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
+ if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>Кардиотренажёр в лёгком темпе.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x)}<h3>Заминка · 5 минут ходьбы</h3>`
+ else if(x.min)content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'60 минут в спокойном темпе по ровной трассе. При необходимости и хорошем самочувствии можно продлить тренировку до 90 минут. При боли остановитесь.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':x.name==='Зумба и растяжка'?'30 минут танцев без прыжков и резких поворотов, затем 10 минут растяжки.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
  else content+='<p>Тренировок нет.</p>'
  return `<div class="banner ${type}"><div class="type">${icon(type)}${label}</div><h2>${esc(x.name)}</h2>${x.time?'<small>'+icon('time')+esc(x.time)+'</small>':''}</div><div class="body pad">${content}</div>`
 }
 function moves(x){
  return x.moves.map((m,i)=>`<article class="move"><h3>${esc(m.name)}</h3><div class="dose">${esc(m.reps.replace('*',' на сторону'))}<span>Отдых ${m.pause} с</span></div>
- ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p></article>`).join('')
+ ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p><button class="watch" type="button" data-act="demo:${(x.name==='Зал А'?0:6)+i}" aria-label="Показать технику — ${esc(m.name)}"><span>▶</span> Техника по шагам</button></article>`).join('')
 }
 function strength(){
  const gym=dates.filter(d=>day(d).moves)
@@ -104,6 +105,7 @@ document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act
  if(!action)return
  const [cmd,v]=action.split(':')
+ if(cmd==='demo')return showGuide(+v,e.target.closest('article').querySelector('h3').textContent)
  if(cmd==='exit'){login();window.scrollTo(0,0);return}
  if(cmd==='view')view=Number(v)
  if(cmd==='month')selected=dates.find(d=>monthOf(d)===v)
