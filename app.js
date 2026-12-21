@@ -19,6 +19,10 @@ code=code.trim().replace(/[-\s]/g,'')
 if(!/^[a-f\d]{32}$/i.test(code))throw Error('code')
 let k=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),v=>parseInt(v,16)),'AES-GCM',false,['decrypt'])
 let plan=await openBox(sealed,k)
+showPlan(plan)
+}
+const isPublic=typeof publicPlan!=="undefined"
+function showPlan(plan){
 profile=plan
 dates=Object.keys(plan.days).sort()
 months=[...new Set(dates.map(monthOf))]
@@ -33,7 +37,7 @@ function kind(x){
  if(x.moves)return 'gym'
  if(x.name.includes('Лыжи'))return 'ski'
  if(x.min)return 'walk'
- return x.name==='В отъезде'?'bag':'rest'
+ return x.name==='Перерыв'||x.name==='В отъезде'?'bag':'rest'
 }
 const kg=n=>Number(n).toLocaleString('ru-RU')+' кг'
 const short=d=>fmt(d,{day:'numeric',month:'short'})
@@ -41,7 +45,7 @@ const day=d=>profile.days[d]
 function render(){
  const title=profile.name.split(' ')
  const nav=['Календарь','Силовые'].map((label,i)=>btn('view:'+i,icon(i?'gym':'cal')+label,i===view?'active':'')).join('')
- root.innerHTML=`<header><div class="wrap bar">${brand}<nav>${nav}</nav>${btn('exit',icon('lock')+'Выйти','exit')}</div></header>
+ root.innerHTML=`<header><div class="wrap bar">${brand}<nav>${nav}</nav>${isPublic?'':btn('exit',icon('lock')+'Выйти','exit')}</div></header>
  <section class="hero"><div class="scenes"></div><div class="wrap"><div class="tag">Персональный план</div>
  <h1>${esc(title[0])}<br><em>${esc(title.slice(1).join(' '))}</em></h1>
  <div class="stats"><span>${icon('cal')}${short(dates[0])} — ${short(dates.at(-1))}</span><span>${Math.ceil(dates.length/7)} недели</span><span>${icon('gym')}${dates.filter(d=>day(d).moves).length} силовых</span></div></div></section>
@@ -66,7 +70,7 @@ function calendar(){
  const weights=dates.filter(d=>day(d).kg!=null)
  return `<div class="layout"><aside><section class="card pad">
  <div class="row"><h2>${cap(fmt(first,{month:'long',year:'numeric'}).replace(' г.',''))}</h2><div class="switch">${controls}</div></div>
- <div class="grid">${cells}</div><div class="legend">${['Зал','Лыжи','Активность','Отдых','В отъезде'].map((t,i)=>'<span class="'+['gym','ski','walk','rest','bag'][i]+'">'+icon(['gym','ski','walk','rest','bag'][i])+t+'</span>').join('')}<span>${scale}Взвешивание</span></div>
+ <div class="grid">${cells}</div><div class="legend">${['Зал','Лыжи','Активность','Отдых',isPublic?'Перерыв':'В отъезде'].map((t,i)=>'<span class="'+['gym','ski','walk','rest','bag'][i]+'">'+icon(['gym','ski','walk','rest','bag'][i])+t+'</span>').join('')}<span>${scale}Взвешивание</span></div>
  </section><section class="card pad weigh"><h3>${scale}Взвешивание по вторникам</h3><p>Взвесьтесь и сообщите вес тренеру.</p>
  <div class="dates">${checks.map(d=>btn('day:'+d,short(d),d===selected?'picked':'')).join('')}</div>
  ${weights.length?'<div class="results">'+weights.map(d=>'<div class="row"><span>'+fmt(d)+'</span><b>'+kg(day(d).kg)+'</b></div>').join('')+'</div>':''}</section></aside>
@@ -110,4 +114,5 @@ document.addEventListener('click',e=>{
  else if(matchMedia('(max-width:850px)').matches||cmd==='gym'||e.target.closest('.dates'))$('#detail').scrollIntoView()
  else if($('#detail').getBoundingClientRect().top<0)$('main').scrollIntoView()
 })
-login()
+if(isPublic)showPlan(publicPlan)
+else login()
