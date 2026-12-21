@@ -3,7 +3,7 @@
 const loadedMoves={'А2':'row','А3':'chest','А4':'bridge','А6':'abs','Б1':'legs','Б2':'pull','Б3':'curl','Б5':'rope'}
 const liftId=m=>loadedMoves[m.name.split('.')[0]]
 const liftKey=(d,id,i)=>d+'_'+id+'_'+i
-const readSets=(d,id)=>[1,2,3].map(i=>liftStore.get(liftKey(d,id,i)))
+const readSets=(d,id)=>[1,2,3].map(i=>day(d).loads?.[id]?.[i-1]??null)
 const validLoad=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=999.99
 const num=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
 const diffKg=n=>(n>0?'+':'')+num(n)+' кг'
@@ -14,29 +14,34 @@ function series(id){
   return {d,label:short(d),sets,value:values.length?Math.max(...values):null}
  })
 }
-function loadFields(d,m){
+function savedValues(d,m){
  const id=liftId(m)
  if(!id||view!==1)return ''
- const last=series(id).filter(v=>v.d<d&&v.value!=null).at(-1)
- const stored=readSets(d,id)
- return `<fieldset class="loads"><legend>Рабочий вес · кг</legend>
- <div class="loadrow">${stored.map((v,i)=>`<label>${i+1} подход<input inputmode="decimal" autocomplete="off" type="text" maxlength="6" data-lift="${liftKey(d,id,i+1)}" placeholder="—" value="${v==null?'':num(v)}" ${liftStore.editable?'':'readonly'}></label>`).join('')}</div>
- ${last?'<small>Прошлый раз · '+last.label+' · '+last.sets.map(v=>v==null?'—':num(v)).join(' / ')+' кг</small>':''}
- <small class="saved" role="status"></small></fieldset>`
+ const sets=readSets(d,id)
+ if(sets.every(n=>n==null))return ''
+ return '<p class="received">Вес по подходам · '+sets.map(n=>n==null?'—':num(n)).join(' / ')+' кг</p>'
 }
-document.addEventListener('input',e=>{
- const el=e.target
- if(!el.dataset.lift||!liftStore.editable)return
- const s=el.value.trim().replace(',','.'),msg=el.closest('fieldset').querySelector('.saved')
- const val=s===''?null:Number(s)
- const ok=val===null||(/^\d{1,3}(?:\.\d{0,2})?$/.test(s)&&validLoad(val))
- el.setAttribute('aria-invalid',!ok)
- if(!ok){msg.textContent='Не сохранено. Введите вес от 0 до 999,99 кг.';return}
- liftStore.set(el.dataset.lift,val,msg)
-})
+function diaryButton(){
+ return '<a class="diarybutton" href="diary.xlsx" download="Дневник_тренировок.xlsx">'+icon('down')+'Скачать дневник Excel</a>'
+}
+function diaryBox(){
+ return '<div class="diarybox"><div><h3>Дневник тренировок</h3><p>Скачайте один раз и заполняйте жёлтые ячейки в этом же файле. Записывайте вес по подходам, по вторникам — вес тела. Отправьте заполненный файл тренеру.</p></div>'+diaryButton()+'</div>'
+}
+function earlierNotes(){
+ const entries=[]
+ try{
+  for(const d of sessionDates())for(const m of day(d).moves){
+   const id=liftId(m)
+   if(!id)continue
+   const prev=[1,2,3].map(i=>{const raw=localStorage.getItem('tempo-ek:sets:v1:'+liftKey(d,id,i));return raw&&validLoad(Number(raw))?num(Number(raw)):'—'})
+   if(prev.some(v=>v!=='—'))entries.push('<p>'+short(d)+' · '+esc(m.name)+' · '+prev.join(' / ')+' кг</p>')
+  }
+ }catch{}
+ return entries.length?'<details class="card pad"><summary>Прежние записи на этом устройстве</summary><p>Перенесите эти значения в дневник и отправьте тренеру.</p>'+entries.join('')+'</details>':''
+}
 function plot(rows,unit='кг'){
  const points=rows.map((v,i)=>({...v,i})).filter(v=>validLoad(v.value))
- if(!points.length)return '<div class="blankplot">Здесь появится график после первой записи веса.</div>'
+ if(!points.length)return '<div class="blankplot">Здесь появится график после обновления данных тренером.</div>'
  const values=points.map(v=>v.value),low=Math.min(...values),high=Math.max(...values)
  const X=i=>rows.length===1?160:34+252*i/(rows.length-1)
  const Y=v=>high===low?59:88-56*(v-low)/(high-low)
@@ -64,43 +69,13 @@ function progressPage(){
  const marked=gym.filter(d=>day(d).moves.some(m=>liftId(m)&&readSets(d,liftId(m)).some(validLoad)))
  const group=progressGroup?'Зал Б':'Зал А'
  const moves=day(gym.find(d=>day(d).name===group)).moves.filter(liftId)
- return `<div class="progresspage"><h2>Мой прогресс</h2>
+ return `<div class="progresspage"><h2>Мой прогресс</h2><div class="card">${diaryBox()}</div>${earlierNotes()}
  <section class="card weightpanel"><div class="bodygoal"><h3>Вес тела</h3><strong>${kg(now)}</strong>
  <div>${body.length?'Замер · '+body.at(-1).label:'Исходный вес'}</div>
  <div class="meter"><div style="width:${percent}%"></div></div><div class="row"><span>Старт · ${kg(base)}</span><span>Цель · ${kg(goal)}</span></div></div>
  <div class="pad"><div class="liftmeta"><span>Изменение <b>${diffKg(now-base)}</b></span><span>До цели <b>${kg(Math.max(0,Math.round((now-goal)*100)/100))}</b></span></div>
  ${body.length?plot([{label:'Старт',value:base},...body]):'<p class="hint">После первого взвешивания здесь появится график. Результаты по вторникам вносит тренер.</p>'}</div></section>
  <section class="card pad"><h2>Рабочие веса</h2><p class="hint">Тренировок с записями · ${marked.length} из ${gym.length}. На графиках — самый большой вес из записанных подходов за каждую тренировку.</p>
- ${liftStore.notice()}<div class="dates">${['Зал А','Зал Б'].map((t,i)=>btn('group:'+i,t,progressGroup===i?'picked':'')).join('')}${btn('view:1',liftStore.editable?'Записать вес':'К тренировкам','toStrength')}</div></section>
+ <div class="dates">${['Зал А','Зал Б'].map((t,i)=>btn('group:'+i,t,progressGroup===i?'picked':'')).join('')}${btn('view:1','К тренировкам','toStrength')}</div></section>
  <div class="liftgrid">${moves.map(liftCard).join('')}</div></div>`
 }
-const liftStore=(()=>{
- const prefix='tempo-ek:sets:v1:'
- const cache=new Map()
- let temporary=false
- function notice(){
-  return '<div class="localstate">'+icon('lock')+'<span>'+(temporary?'Хранилище недоступно. Записи останутся только до закрытия страницы.':'Веса сохраняются только в этом браузере. Передача тренеру пока не подключена.')+'</span></div>'
- }
- function get(key){
-  if(cache.has(key))return cache.get(key)
-  try{
-   const raw=localStorage.getItem(prefix+key)
-   if(raw!==null&&raw!==''&&validLoad(Number(raw)))return Number(raw)
-  }catch{temporary=true}
-  return null
- }
- function set(key,value,msg){
-  cache.set(key,value)
-  try{
-   if(value===null)localStorage.removeItem(prefix+key)
-   else localStorage.setItem(prefix+key,String(value))
-   msg.classList.remove('warn')
-   msg.textContent=value===null?'Запись удалена':'Сохранено в этом браузере'
-  }catch{
-   temporary=true
-   msg.classList.add('warn')
-   msg.textContent='Не удалось сохранить на устройстве. Запись доступна до перезагрузки.'
-  }
- }
- return {editable:true,get,set,notice}
-})()

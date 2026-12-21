@@ -72,8 +72,9 @@ function calendar(){
  return `<div class="layout"><aside><section class="card pad">
  <div class="row"><h2>${cap(fmt(first,{month:'long',year:'numeric'}).replace(' г.',''))}</h2><div class="switch">${controls}</div></div>
  <div class="grid">${cells}</div><div class="legend">${['Зал','Лыжи','Активность','Отдых','В отъезде'].map((t,i)=>'<span class="'+['gym','ski','walk','rest','bag'][i]+'">'+icon(['gym','ski','walk','rest','bag'][i])+t+'</span>').join('')}<span>${scale}Взвешивание</span></div>
- </section><section class="card pad weigh"><h3>${scale}Взвешивание по вторникам</h3><p>Взвесьтесь и сообщите вес тренеру.</p>
+ </section><section class="card pad weigh"><h3>${scale}Взвешивание по вторникам</h3><p>Запишите вес тела в дневник Excel.</p>
  <div class="dates">${checks.map(d=>btn('day:'+d,short(d),d===selected?'picked':'')).join('')}</div>
+ ${diaryButton()}
  ${weights.length?'<div class="results">'+weights.map(d=>'<div class="row"><span>'+fmt(d)+'</span><b>'+kg(day(d).kg)+'</b></div>').join('')+'</div>':''}</section></aside>
  <section class="card detail" id="detail" tabindex="-1"><div class="row date"><b>${cap(fmt(selected,{weekday:'long',day:'numeric',month:'long'}))}</b><small>Неделя ${Math.floor(dates.indexOf(selected)/7)+1}</small></div>${task(selected)}</section></div>`
 }
@@ -81,7 +82,7 @@ function task(d){
  const x=day(d),type=kind(x)
  const label={gym:'Силовая тренировка',walk:'Активность',ski:'Лыжная тренировка',bag:'Перерыв',rest:'Восстановление'}[type]
  let content=''
- if(x.weigh)content+='<div class="notice">'+scale+'<div><h3>Взвешивание</h3>'+(x.kg!=null?'<b>'+kg(x.kg)+'</b>':'Взвесьтесь и сообщите вес тренеру.')+'</div></div>'
+ if(x.weigh)content+='<div class="notice">'+scale+'<div><h3>Взвешивание</h3>'+(x.kg!=null?'<b>'+kg(x.kg)+'</b>':'Запишите вес тела в дневник Excel.')+'</div></div>'
  if(x.moves)content+=`<div><h3>Разминка · 8–10 мин</h3><p>Кардиотренажёр в лёгком темпе.</p></div><div><h3>Основная часть</h3><p>Оставляйте ${x.reserve} повтора в запасе.</p></div>${moves(x,d)}<h3>Заминка · 5 минут ходьбы</h3>`
  else if(x.min)content+='<div><h3>'+esc(x.focus)+'</h3><p>'+({ski:'60 минут в спокойном темпе по ровной трассе. При необходимости и хорошем самочувствии можно продлить тренировку до 90 минут. При боли остановитесь.',walk:x.name==='Падел'?'5–10 минут ходьбы и лёгких передач, затем игра с паузами без рывков.':x.name==='Зумба и растяжка'?'30 минут танцев без прыжков и резких поворотов, затем 10 минут растяжки.':'20 минут ходьбы и 5 минут растяжки.'})[type]+'</p></div>'
  else content+='<p>Тренировок нет.</p>'
@@ -89,12 +90,12 @@ function task(d){
 }
 function moves(x,d){
  return x.moves.map((m,i)=>`<article class="move"><h3>${esc(m.name)}</h3><div class="dose">${esc(m.reps.replace('*',' на сторону'))}<span>Отдых ${m.pause} с</span></div>
- ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p><button class="watch" type="button" data-act="demo:${(x.name==='Зал А'?0:6)+i}" aria-label="Показать технику — ${esc(m.name)}"><span>▶</span> Техника по шагам</button>${loadFields(d,m)}</article>`).join('')
+ ${diagram((x.name==='Зал А'?0:6)+i,esc(m.name))}<p>${esc(m.how)}</p><button class="watch" type="button" data-act="demo:${(x.name==='Зал А'?0:6)+i}" aria-label="Показать технику — ${esc(m.name)}"><span>▶</span> Техника по шагам</button>${savedValues(d,m)}</article>`).join('')
 }
 function strength(){
  const gym=dates.filter(d=>day(d).moves)
  const chosen=gym.find(d=>d>=selected)||gym.at(-1)
- return `<section class="card pad"><h2>Силовые тренировки</h2>${liftStore.notice()}<div class="dates">${gym.map(d=>btn('gym:'+d,esc(day(d).name)+' · '+short(d),d===chosen?'picked':'')).join('')}</div></section><section class="card detail full" id="detail">${task(chosen)}</section>`
+ return `<section class="card pad"><h2>Силовые тренировки</h2>${diaryBox()}<div class="dates">${gym.map(d=>btn('gym:'+d,esc(day(d).name)+' · '+short(d),d===chosen?'picked':'')).join('')}</div></section><section class="card detail full" id="detail">${task(chosen)}</section>`
 }
 document.addEventListener('submit',async e=>{
  e.preventDefault()

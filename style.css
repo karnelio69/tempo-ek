@@ -189,3 +189,13 @@ body:has(.viewer[open]){overflow:hidden}
 @media(max-width:980px){nav{gap:15px}nav button{font-size:14px;gap:5px}}
 @media(max-width:820px){.bar{height:auto;flex-wrap:wrap;padding-top:10px}nav{width:100%;order:3;justify-content:space-between;height:50px}.weightpanel,.liftgrid{grid-template-columns:minmax(0,1fr)}.bodygoal{padding:20px}.progresspage,.liftgrid{gap:12px}}
 @media(max-width:560px){nav{gap:2px;height:62px}nav button{flex-direction:column;justify-content:center;font-size:clamp(11px,3.1vw,14px);gap:3px}nav .icon{display:block;width:19px}.loadrow label{font-size:12px}.liftmeta span{font-size:12px}.liftmeta b{font-size:18px}.liftchart table{font-size:13px}}
+
+.diarybox{display:flex;align-items:center;gap:20px;padding:20px 24px;background:#f0f6fc;border-left:4px solid var(--hot)}
+.diarybox p{font-size:14px;line-height:1.6;margin-top:5px;color:#465e76;max-width:780px}
+.diarybutton{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;font-size:14px;font-weight:800;line-height:1.4;background:#142b46;color:white;padding:14px 18px;border-radius:12px;flex:none;margin-left:auto}
+.diarybutton:hover{background:#24517d}
+.diarybutton .icon{color:#ff9367}
+.weigh .diarybutton{margin:16px 0 0;width:100%}
+.pad>.diarybox{margin-top:16px;border-radius:10px}
+.move .received{background:#f1f6fb;padding:10px;border-radius:10px;font-weight:700}
+@media(max-width:810px){.diarybox{flex-direction:column;gap:12px;align-items:stretch;padding:16px}.diarybutton{width:100%;padding:13px 6px}.diarybox p{font-size:13px}}
