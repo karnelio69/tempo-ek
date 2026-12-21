@@ -1,12 +1,14 @@
 'use strict'
 function nutrition(){
+ const recent=dates.filter(d=>day(d).kg!=null).at(-1)
+ const stats=profile.age?`<section class="card bio"><div><small>Возраст</small><b>${profile.age} лет</b></div><div><small>Рост</small><b>${profile.height} см</b></div><div><small>${recent?'Вес на '+short(recent):'Исходный вес'}</small><b>${kg(recent?day(recent).kg:profile.base)}</b></div><div><small>Цель</small><b>${kg(profile.goal)}</b></div></section>`:''
  const {protein,fat,carbs,deficit}=profile.targets
  const macros=[['Белки',protein,4,'#ff6935'],['Жиры',fat,9,'#18aa96'],['Углеводы',carbs,4,'#4e9cf9']]
  const kcal=macros.reduce((sum,[,g,k])=>sum+g*k,0)
  const maintenance=profile.targets.maintenance
  let p=0
  const segments=macros.map(([,g,k,c])=>c+' '+p+'% '+(p+=g*k*100/kcal)+'%').join(',')
- return `<section class="card fuel"><div class="energy"><div class="type">${icon('food')} Питание</div>
+ return `${stats}<section class="card fuel"><div class="energy"><div class="type">${icon('food')} Питание</div>
  <h2>Суточная цель</h2><div class="ring" style="background:conic-gradient(${segments})"><div><strong>${kcal.toLocaleString('ru-RU')}</strong>ккал в день</div></div>
  <div>Дефицит <b>${deficit}%</b> · около ${maintenance-kcal} ккал</div></div>
  <div class="portions"><h2>Баланс на день</h2>

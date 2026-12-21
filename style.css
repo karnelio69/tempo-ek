@@ -152,3 +152,5 @@ body:has(.viewer[open]){overflow:hidden}
 .portions p{border-top:1px solid var(--line);padding-top:18px;font-size:15px}
 @media(max-width:710px){.fuel{grid-template-columns:1fr}.ring{width:168px;padding:12px}.energy{gap:6px}.energy h2{font-size:22px}.macro{margin:12px 0}.viewer{padding:14px}.viewer .row{align-items:flex-start}nav{gap:10px}nav button{font-size:13px;gap:4px}nav .icon{width:16px}}
 @media(max-width:370px){nav .icon{display:none}.phases{gap:5px}.explain p{font-size:14px}}
+
+.bio{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px;gap:12px;padding:20px}.bio div{border-left:3px solid var(--hot);padding-left:12px}.bio small{color:#50627b}.bio b{display:block;font-size:21px}@media(max-width:600px){.bio{grid-template-columns:1fr 1fr;padding:14px}.bio b{font-size:18px}}

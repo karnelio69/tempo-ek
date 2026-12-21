@@ -71,7 +71,7 @@ function calendar(){
  const weights=dates.filter(d=>day(d).kg!=null)
  return `<div class="layout"><aside><section class="card pad">
  <div class="row"><h2>${cap(fmt(first,{month:'long',year:'numeric'}).replace(' г.',''))}</h2><div class="switch">${controls}</div></div>
- <div class="grid">${cells}</div><div class="legend">${['Зал','Лыжи','Активность','Отдых',isPublic?'Перерыв':'В отъезде'].map((t,i)=>'<span class="'+['gym','ski','walk','rest','bag'][i]+'">'+icon(['gym','ski','walk','rest','bag'][i])+t+'</span>').join('')}<span>${scale}Взвешивание</span></div>
+ <div class="grid">${cells}</div><div class="legend">${['Зал','Лыжи','Активность','Отдых','В отъезде'].map((t,i)=>'<span class="'+['gym','ski','walk','rest','bag'][i]+'">'+icon(['gym','ski','walk','rest','bag'][i])+t+'</span>').join('')}<span>${scale}Взвешивание</span></div>
  </section><section class="card pad weigh"><h3>${scale}Взвешивание по вторникам</h3><p>Взвесьтесь и сообщите вес тренеру.</p>
  <div class="dates">${checks.map(d=>btn('day:'+d,short(d),d===selected?'picked':'')).join('')}</div>
  ${weights.length?'<div class="results">'+weights.map(d=>'<div class="row"><span>'+fmt(d)+'</span><b>'+kg(day(d).kg)+'</b></div>').join('')+'</div>':''}</section></aside>
