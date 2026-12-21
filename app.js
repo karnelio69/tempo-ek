@@ -49,7 +49,7 @@ function render(){
  root.innerHTML=`<header><div class="wrap bar">${brand}<nav>${nav}</nav>${isPublic?'':btn('exit',icon('lock')+'Выйти','exit')}</div></header>
  <section class="hero"><div class="scenes"></div><div class="wrap"><div class="tag">Персональный план</div>
  <h1>${esc(title[0])}<br><em>${esc(title.slice(1).join(' '))}</em></h1>
- <div class="stats"><span>${icon('cal')}${short(dates[0])} — ${short(dates.at(-1))}</span><span>${Math.ceil(dates.length/7)} недели</span><span>${icon('gym')}${dates.filter(d=>day(d).moves).length} силовых</span></div></div></section>
+ <div class="stats"><span>${icon('cal')}${short(dates[0])} — ${short(dates.at(-1))}</span><span>${Math.ceil(dates.length/7)} недель</span><span>${icon('gym')}${dates.filter(d=>day(d).moves).length} силовых</span></div></div></section>
  <main class="wrap">${view===2&&profile.targets?nutrition():view?strength():calendar()}</main>`
 }
 function calendar(){
@@ -116,5 +116,10 @@ document.addEventListener('click',e=>{
  else if(matchMedia('(max-width:850px)').matches||cmd==='gym'||e.target.closest('.dates'))$('#detail').scrollIntoView()
  else if($('#detail').getBoundingClientRect().top<0)$('main').scrollIntoView()
 })
-if(isPublic)showPlan(publicPlan)
+if(isPublic){
+ for(const [date,training] of Object.entries(workouts)){
+  publicPlan.days[date]={...publicPlan.days[date],...training}
+ }
+ showPlan(publicPlan)
+}
 else login()
