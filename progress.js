@@ -24,8 +24,11 @@ function savedValues(d,m){
 function diaryButton(){
  return '<a class="diarybutton" href="diary.xlsx" download="Дневник_тренировок.xlsx">'+icon('down')+'Скачать дневник Excel</a>'
 }
-function diaryBox(){
- return '<div class="diarybox"><div><h3>Дневник тренировок</h3><p>Скачайте один раз и заполняйте жёлтые ячейки в этом же файле. Записывайте вес по подходам, по вторникам — вес тела. Отправьте заполненный файл тренеру.</p></div>'+diaryButton()+'</div>'
+function weeklyReport(x){
+ return '<div class="notice weekly"><h3>'+scale+'Взвешивание и отчёт за неделю</h3>'+
+  (x.kg!=null?'<b>Вес тела · '+kg(x.kg)+'</b>':'')+
+  '<p>Запишите вес тела и рабочие веса за неделю в жёлтые ячейки. Отправьте заполненный файл тренеру.</p>'+
+  diaryButton()+'<small>Уже ведёте дневник? Продолжайте в своей копии. По ссылке скачивается пустой шаблон.</small></div>'
 }
 function earlierNotes(){
  const entries=[]
@@ -69,7 +72,7 @@ function progressPage(){
  const marked=gym.filter(d=>day(d).moves.some(m=>liftId(m)&&readSets(d,liftId(m)).some(validLoad)))
  const group=progressGroup?'Зал Б':'Зал А'
  const moves=day(gym.find(d=>day(d).name===group)).moves.filter(liftId)
- return `<div class="progresspage"><h2>Мой прогресс</h2><div class="card">${diaryBox()}</div>${earlierNotes()}
+ return `<div class="progresspage"><h2>Мой прогресс</h2>${earlierNotes()}
  <section class="card weightpanel"><div class="bodygoal"><h3>Вес тела</h3><strong>${kg(now)}</strong>
  <div>${body.length?'Замер · '+body.at(-1).label:'Исходный вес'}</div>
  <div class="meter"><div style="width:${percent}%"></div></div><div class="row"><span>Старт · ${kg(base)}</span><span>Цель · ${kg(goal)}</span></div></div>
